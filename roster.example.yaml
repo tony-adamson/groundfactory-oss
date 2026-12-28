@@ -1,0 +1,66 @@
+# Copy to ~/.groundfactory/roster.yaml and adjust for your machine.
+defaults:
+  max_attempts: 3
+  timeout_sec: 1800
+  cost_cap_usd: 3.0
+  check_timeout_sec: 600
+  skip_merge: [main, master]
+  # keep_blocked_windows: false
+  # notify: auto
+  # rex_bin: /absolute/path/to/rex
+  # claude_bin: /absolute/path/to/claude
+
+contours:
+  personal:
+    default_builder: astra_med
+  work:
+    default_builder: work_astra
+    # gh_user: your-work-login
+
+profiles:
+  astra_med:
+    driver: freehand
+    contour: personal
+    model: gpt-6.3-astra
+    effort: medium
+    family: openai
+    opposite: deepseek_low
+  sol_med:
+    driver: freehand
+    contour: personal
+    model: gpt-6.2-sol
+    effort: medium
+    family: openai
+    opposite: deepseek_low
+  deepseek_low:
+    driver: pi
+    contour: personal
+    provider: deepseek
+    model: deepseek-flash
+    effort: low
+    family: deepseek
+    opposite: astra_med
+  work_astra:
+    driver: freehand
+    contour: work
+    model: gpt-6.3-astra
+    effort: high
+    family: openai
+    opposite: work_minimax
+  work_minimax:
+    driver: claude
+    contour: work
+    model: claude-opus-5-5
+    effort: medium
+    family: anthropic
+    opposite: work_astra
+
+projects:
+  /absolute/path/to/work-repo:
+    contour: work
+    base_branch: dev
+    check_cmd: uv run pytest
+    groundwork_check: true
+    level3: true
+    auto_push: false
+    skip_merge: [release]

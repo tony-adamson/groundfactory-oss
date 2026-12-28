@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "groundfactory"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pyyaml>=6.0"]
+
+[project.scripts]
+gf = "groundfactory.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/groundfactory"]
+
+[tool.pytest.ini_options]
+markers = ["live_rex: live Rex smoke test"]
+addopts = "-m 'not live_rex'"
+
+[tool.mypy]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["yaml", "pytest"]
+ignore_missing_imports = true

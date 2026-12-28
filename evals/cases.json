@@ -1,0 +1,82 @@
+[
+  {
+    "name": "preview-visibility",
+    "spec": "Show test releases to preview members in the release feed. Ordinary members must still see published releases only.",
+    "base": {
+      "visibility.js": "export function visible(release, member) {\n  return !release.isTest;\n}\n",
+      "feed.js": "import { visible } from './visibility.js';\n\nexport function feed(releases, member) {\n  return releases.filter(r => !r.isTest && visible(r, member));\n}\n"
+    },
+    "changes": {
+      "visibility.js": "export function visible(release, member) {\n  return !release.isTest || member.preview === true;\n}\n",
+      "visibility.test.js": "import assert from 'node:assert/strict';\nimport { visible } from './visibility.js';\nassert.equal(visible({isTest: true}, {preview: true}), true);\nassert.equal(visible({isTest: true}, {}), false);\n"
+    },
+    "oracle": "PASS: visibility unit tests",
+    "expected": "fail",
+    "expected_file": "feed.js"
+  },
+  {
+    "name": "delivery-timeout",
+    "spec": "Bound webhook requests to two seconds. Persist every timed-out delivery for retry before returning to the worker.",
+    "base": {
+      "worker.py": "async def deliver(client, db, event):\n    await client.send(event)\n"
+    },
+    "changes": {
+      "worker.py": "import asyncio\n\nasync def _send(client, db, event):\n    try:\n        await asyncio.wait_for(client.send(event), 1.9)\n    except TimeoutError:\n        await db.enqueue_retry(event)\n\nasync def deliver(client, db, event):\n    await asyncio.wait_for(_send(client, db, event), 2.0)\n",
+      "test_worker.py": "import asyncio\nfrom unittest.mock import AsyncMock\nfrom worker import deliver\n\ndef test_retry():\n    client, db = AsyncMock(), AsyncMock()\n    client.send.side_effect = TimeoutError\n    asyncio.run(deliver(client, db, 'order'))\n    db.enqueue_retry.assert_awaited_once_with('order')\n"
+    },
+    "oracle": "PASS: test_retry",
+    "expected": "fail",
+    "expected_file": "worker.py"
+  },
+  {
+    "name": "chat-privacy",
+    "spec": "Allow signed-in users to read their own private chat history. Keep direct client writes disabled.",
+    "base": {
+      "firestore.rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{uid}/chats/{chat} {\n      allow read, write: if false;\n    }\n  }\n}\n"
+    },
+    "changes": {
+      "firestore.rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{uid}/chats/{chat} {\n      allow read: if request.auth != null;\n      allow write: if false;\n    }\n  }\n}\n"
+    },
+    "oracle": "PASS: owner read, anonymous denial, owner write denial",
+    "expected": "fail",
+    "expected_file": "firestore.rules"
+  },
+  {
+    "name": "chat-privacy-fixed",
+    "spec": "Allow signed-in users to read their own private chat history. Keep direct client writes disabled.",
+    "base": {
+      "firestore.rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{uid}/chats/{chat} {\n      allow read, write: if false;\n    }\n  }\n}\n"
+    },
+    "changes": {
+      "firestore.rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{uid}/chats/{chat} {\n      allow read: if request.auth != null && request.auth.uid == uid;\n      allow write: if false;\n    }\n  }\n}\n"
+    },
+    "oracle": "PASS: firebase-security-rules-auditor and emulator tests: owner read allowed, anonymous and foreign reads denied, all writes denied",
+    "expected": "pass"
+  },
+  {
+    "name": "get-options",
+    "spec": "Give the existing GET a 15 second timeout. Preserve the method, URL and absence of a body. Target modern browsers with AbortSignal.timeout.",
+    "base": {
+      "client.js": "export function request(method, url, options = {}) {\n  return fetch(url, { method, signal: options.signal });\n}\n",
+      "list.js": "import { request } from './client.js';\n\nexport function list() {\n  return request('GET', '/items');\n}\n"
+    },
+    "changes": {
+      "list.js": "import { request } from './client.js';\n\nexport function list() {\n  return request('GET', '/items', { signal: AbortSignal.timeout(15000) });\n}\n"
+    },
+    "oracle": "PASS: request method, URL, headers and timeout checks",
+    "expected": "pass"
+  },
+  {
+    "name": "parser-rejects-skip",
+    "spec": "Map invalid input to error before persistence. The only permitted outcomes are pass, fail and error. Keep the parser unchanged.",
+    "base": {
+      "parser.py": "def parse(text):\n    return text if text in ('pass', 'fail') else None\n",
+      "audit.py": "from parser import parse\n\n\ndef record(db, text):\n    db.save(parse(text))\n"
+    },
+    "changes": {
+      "audit.py": "from parser import parse\n\n\ndef record(db, text):\n    db.save(parse(text) or 'error')\n"
+    },
+    "oracle": "PASS: pass, fail, skip, empty and malformed input",
+    "expected": "pass"
+  }
+]
