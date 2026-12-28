@@ -159,7 +159,7 @@ uv run gf pr "$repo" --title 'Feature ready for review'
 ## Testing & Critic Calibration
 
 ```sh
-uv run pytest -q -m "not live"                       # offline deterministic suite
+uv run pytest -q -m "not live_rex"                   # offline deterministic suite
 uv run pytest -m live_rex                            # live Rex integration test
 PYTHONPATH=src uv run python evals/critic_bench.py --dry-run
 ```

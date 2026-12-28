@@ -16,5 +16,5 @@ jobs:
           python-version: "3.12"
       - run: git config --global user.name "CI" && git config --global user.email "ci@example.com"
       - run: uv sync --frozen
-      - run: uv run pytest -q -m "not live"
+      - run: uv run pytest -q -m "not live_rex"
       - run: PYTHONPATH=src uv run python evals/critic_bench.py --dry-run
