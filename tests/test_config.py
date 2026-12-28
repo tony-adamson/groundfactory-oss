@@ -20,7 +20,7 @@ def roster():
 
 def test_load_example(roster):
     assert set(roster.contours) == {'personal', 'work'}
-    assert set(roster.profiles) == {'astra_med', 'sol_med', 'deepseek_low', 'work_astra', 'work_minimax'}
+    assert set(roster.profiles) == {'astra_med', 'sol_med', 'deepseek_low', 'work_astra', 'work_claude'}
     assert roster.defaults.max_attempts == 3
     assert roster.defaults.timeout_sec == 1800
     assert roster.defaults.cost_cap_usd == 3.0
@@ -76,7 +76,7 @@ def test_project_overrides_and_protected_branches(tmp_path):
 @pytest.mark.parametrize(('overrides', 'message'), [
     ({'base_branch': 'main'}, 'skip_merge'),
     ({'contour': 'work', 'builder_name': 'astra_med'}, 'contour'),
-    ({'critic_name': 'work_minimax'}, 'contour'),
+    ({'critic_name': 'work_claude'}, 'contour'),
     ({'critic_name': 'sol_med'}, 'family'),
     ({'task_class': 'S', 'critic_name': 'deepseek_low'}, 'critic'),
 ])
@@ -100,7 +100,7 @@ def test_small_task_has_no_critic(roster, tmp_path):
 
 
 @pytest.mark.parametrize('key', ['fallback_critic', 'epic_auditor'])
-@pytest.mark.parametrize('name', ['sol_med', 'missing', 'work_minimax'])
+@pytest.mark.parametrize('name', ['sol_med', 'missing', 'work_claude'])
 def test_contour_reviewer(tmp_path, key, name):
     data = yaml.safe_load(EXAMPLE.read_text())
     data['contours']['personal'][key] = name

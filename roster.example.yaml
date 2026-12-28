@@ -46,8 +46,8 @@ profiles:
     model: gpt-6.3-astra
     effort: high
     family: openai
-    opposite: work_minimax
-  work_minimax:
+    opposite: work_claude
+  work_claude:
     driver: claude
     contour: work
     model: claude-opus-5-5
