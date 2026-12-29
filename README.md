@@ -40,7 +40,7 @@ flowchart LR
 3. **Counter-checked opposite-family critic (`src/groundfactory/gates.py`)**:
    - Critics run read-only from a different model family than the builder and are verified against a `snapshot_tree_state` hash (any file modification fails the review).
    - Every blocker must include an in-checkout counter-check (`BLOCKING: path:line issue | CHECKED: path:line result`). `NON_BLOCKING` notes are stripped from retry negative memory and audit repair tickets so advisory nits never trigger churn.
-   - Touching critical/security paths (`*.rules`, or paths declared under `Critical paths` / `Security paths` in `AGENTS.md`/`CLAUDE.md`) automatically escalates class `S` tasks to an opposite-family critic.
+   - Touching critical/security paths (`*.rules`, or paths declared under `Critical paths` / `Security paths` in `AGENTS.md`/`CLAUDE.md`) or diff risk traits (`money`, `access`, `pii`) automatically escalates class `S` tasks to an opposite-family critic.
 4. **Fresh retry sessions with negative memory**:
    - Retry attempts (`attempt > 1`) start in a clean session with the current diff and confirmed failure summaries rather than compacting a poisoned context window.
 5. **Proactive callbacks + blocking wait (`src/groundfactory/notify.py`)**:
@@ -163,6 +163,13 @@ uv run pytest -q -m "not live_rex"                   # offline deterministic sui
 uv run pytest -m live_rex                            # live Rex integration test
 PYTHONPATH=src uv run python evals/critic_bench.py --dry-run
 ```
+
+## Guarantees, Limits & Workflows
+
+- **[INVARIANTS.md](INVARIANTS.md)** — 11 machine-enforced invariants (SQLite triggers, tree immutability, risk-trait escalation, secret redaction).
+- **[LIMITS.md](LIMITS.md)** — honest local security and operational boundaries.
+- **[llms.txt](llms.txt)** — compact index for AI agents inspecting this repository.
+- **[docs/hunt-skill.md](docs/hunt-skill.md)** — measure-first optimization & audit workflow ("Hunts") on isolated worktrees.
 
 ## License
 

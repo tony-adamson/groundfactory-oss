@@ -373,6 +373,41 @@ def _critical_patterns(path: Path) -> Iterator[str]:
                 yield pattern
 
 
+_RISK_TRAITS: dict[str, re.Pattern[str]] = {
+    'money': re.compile(
+        r'оплат|плат[её]ж|списа(?:ть|ни)|возврат\w* средств|'
+        r'(?<![a-z])(?:payment|charge|refund|checkout|billing|invoice|stripe|balance|wallet|discount)(?![a-z])',
+        re.IGNORECASE,
+    ),
+    'access': re.compile(
+        r'парол|прав\w* доступа|авториз|аутентиф|'
+        r'(?<![a-z])(?:auth(?!ors?(?![a-z]))|'
+        r'(?:login|password|passwd|jwt|oauth|permission|is_admin|access_token|rbac|session_(?:id|token|key))(?![a-z]))',
+        re.IGNORECASE,
+    ),
+    'pii': re.compile(
+        r'персональн|паспорт|чужи[ех] данны|'
+        r'(?<![a-z])(?:personal_data|personal data|passport|ssn|birth_date|phone_number)(?![a-z])',
+        re.IGNORECASE,
+    ),
+}
+
+
+def detect_diff_traits(diff_text: str) -> list[str]:
+    changed = '\n'.join(
+        line[1:] for line in diff_text.splitlines()
+        if line[:1] in ('+', '-') and not line.startswith(('+++', '---'))
+    )
+    if not changed:
+        return []
+    return sorted(name for name, pattern in _RISK_TRAITS.items() if pattern.search(changed))
+
+
+def detect_risk_traits(cwd: Path, base_sha: str, head_sha: str) -> list[str]:
+    diff, _ = filter_lockfiles_from_diff(cwd, base_sha, head_sha)
+    return detect_diff_traits(diff)
+
+
 def detect_critical_paths(cwd: Path, base_sha: str, head_sha: str) -> list[str]:
     changed = _paths(_git(cwd, 'diff', '--no-renames', '--name-only', '-z', f'{base_sha}..{head_sha}', '--'))
     patterns = {'*.rules'}
@@ -399,12 +434,13 @@ def build_epic_critic_prompt(specs: list[str], repo: Path, base: str, head: str)
     note = ('Cross-phase audit: check for dead code and unused methods left by earlier phases, missing external '
             'I/O timeouts, limits or resource cleanup, and coherence of the overall epic contract.')
     return build_critic_prompt('\n\n'.join(specs), None, diff, stat, 'All phases merged. ' + note, epic_audit=True,
-                               critical_paths=detect_critical_paths(repo, base, head))
+                               critical_paths=detect_critical_paths(repo, base, head),
+                               risk_traits=detect_diff_traits(diff))
 
 
 def build_critic_prompt(spec_text: str, estimate_text: str | None, diff_text: str, diff_stat: str,
                         oracle_summary: str, skills_root: Path | None = None, *, epic_audit: bool = False,
-                        critical_paths: list[str] | None = None) -> str:
+                        critical_paths: list[str] | None = None, risk_traits: list[str] | None = None) -> str:
     root = skills_root or Path.home() / '.gemini/config/plugins/groundwork/skills'
     if len(diff_text) > 120_000:
         diff_text = f'{diff_text[:120_000]}\n[diff truncated]\n{diff_stat}'
@@ -419,6 +455,9 @@ def build_critic_prompt(spec_text: str, estimate_text: str | None, diff_text: st
     if critical_paths:
         sections.append('Critical/Security Paths Touched:\n- ' + '\n- '.join(critical_paths) +
                         '\nVerify auth, permissions, cross-user isolation, and fail-closed boundaries.')
+    if risk_traits:
+        sections.append('Risk Traits Detected in Diff: ' + ', '.join(risk_traits) +
+                        '\nVerify billing/money, auth/access, and personal data invariants (fail-closed, idempotency, isolation).')
     scope = 'all phases' if epic_audit else 'this change'
     access = (f'You have read-only access to the repository to review {scope}. Do NOT modify files. '
               'Read modified files in full when needed, not just diff hunks. '

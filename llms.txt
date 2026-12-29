@@ -1,0 +1,23 @@
+# Groundfactory
+
+> Deterministic autonomous software factory CLI (`gf`): isolated git worktrees, append-only SQLite ledger with 5 merge-gate triggers, pre-implementation `spec_review`, opposite-family read-only critic with mandatory counter-checks, full-epic audit, and proactive callbacks (`--notify` / `gf wait`).
+
+## Core Docs
+- [README.md](README.md): Overview, Mermaid pipeline diagram, installation, CLI examples, architecture map.
+- [INVARIANTS.md](INVARIANTS.md): 11 machine-enforced invariants (SQLite triggers, tree immutability, risk-trait escalation, secret redaction).
+- [LIMITS.md](LIMITS.md): Honest security and operational boundaries on a local machine.
+- [roster.example.yaml](roster.example.yaml): Central configuration template (`~/.groundfactory/roster.yaml`).
+- [docs/factory-plan-skill.md](docs/factory-plan-skill.md): Planning-workshop skill template (Russian).
+- [docs/hunt-skill.md](docs/hunt-skill.md): Live-code optimization & audit workflow ("Hunts") built on isolated worktrees.
+
+## Source Map
+- `src/groundfactory/cli.py`: CLI subcommands (`add`, `plan`, `run`, `wait`, `status`, `report`, `pr`, `intake`, `gc`).
+- `src/groundfactory/runner.py`: Worktree lifecycle, retry loop with fresh sessions + negative memory, `spec_review`, `epic_audit`, merge, GC.
+- `src/groundfactory/gates.py`: `planf3` parser, oracle runner, `snapshot_tree_state`, `detect_critical_paths`, `detect_risk_traits`, critic & `spec_review` prompts/verdicts.
+- `src/groundfactory/ledger.py`: SQLite WAL ledger, append-only `runs`, `plan_sources`, 5 enforcement triggers.
+- `src/groundfactory/drivers.py`: Uniform model CLI adapters (`freehand`, `pi`, `claude`) and `redact_secrets`.
+- `src/groundfactory/notify.py`: Proactive push adapters (`auto`, `agy`, `codex:`, `webhook:`, `cmd:`) and blocking `gf wait`.
+- `src/groundfactory/config.py`: Central roster validation, contour separation, protected branches.
+- `src/groundfactory/intake.py`: Persistent planning-workshop sessions (`BRIEF.md`, `GRILL.md`, `SOLUTION.md`, `dialogue.jsonl`).
+- `src/groundfactory/rex.py`: Rex terminal server client and wrapped command execution.
+- `evals/critic_bench.py`: 6-case seeded-bug & clean-change calibration harness for critic profiles.

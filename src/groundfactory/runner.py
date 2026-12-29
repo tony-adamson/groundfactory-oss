@@ -388,7 +388,8 @@ class _Run:
     def review(self, builder, profile, head, summary):
         diff, stat = gates.filter_lockfiles_from_diff(self.tree, self.base, head)
         prompt = gates.build_critic_prompt(self.task.spec_text, self.task.estimate_text, diff, stat, summary,
-            critical_paths=gates.detect_critical_paths(self.tree, self.base, head))
+            critical_paths=gates.detect_critical_paths(self.tree, self.base, head),
+            risk_traits=gates.detect_diff_traits(diff))
         for reviewer in _reviewers(self.deps.roster, builder, profile):
             for _ in range(2):
                 result, verdict = self.critic_step(reviewer, head, prompt)
@@ -436,11 +437,15 @@ class _Run:
         summary, reason = self.oracle(start if self.attempt > 1 else self.base, head)
         return head, summary, reason
 
+    def _needs_escalation(self, head):
+        return bool(gates.detect_critical_paths(self.tree, self.base, head)
+                    or gates.detect_risk_traits(self.tree, self.base, head))
+
     def _review_profile(self, builder, critic, head):
         if critic is not None or not builder.opposite:
             return critic
         opposite = self.deps.roster.profiles.get(builder.opposite)
-        if opposite and opposite.family != builder.family and gates.detect_critical_paths(self.tree, self.base, head):
+        if opposite and opposite.family != builder.family and self._needs_escalation(head):
             return opposite
         return None
 
