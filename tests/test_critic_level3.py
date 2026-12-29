@@ -167,7 +167,7 @@ def test_critical_paths(revisions):
         'auth/login.py', 'db/firestore.rules', 'private/data', 'src/token.key', 'storage.rules']
 
 
-def test_risk_traits_detection_and_prompt(revisions):
+def test_risk_traits_detection_and_prompt(revisions, tmp_path):
     repo, base, head, _ = revisions
     assert gates.detect_risk_traits(repo, base, head) == []
     # Context-only and benign 'author' lines do not trigger traits.
@@ -175,5 +175,7 @@ def test_risk_traits_detection_and_prompt(revisions):
     assert gates.detect_diff_traits('+def authorize_refund(passport):\n') == ['access', 'money', 'pii']
     (repo / 'billing.py').write_text('def create_charge(user_password, phone_number):\n    return 1\n')
     assert gates.detect_risk_traits(repo, base, commit(repo)) == ['access', 'money', 'pii']
-    prompt = gates.build_critic_prompt('spec', None, '+refund()', '1 file', 'ok', risk_traits=['money'])
+    skills = tmp_path / 'skills'
+    _write_review_skills(skills)
+    prompt = gates.build_critic_prompt('spec', None, '+refund()', '1 file', 'ok', skills, risk_traits=['money'])
     assert 'Risk Traits Detected in Diff: money' in prompt
